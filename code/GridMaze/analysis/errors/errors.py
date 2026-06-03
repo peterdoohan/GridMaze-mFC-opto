@@ -17,7 +17,6 @@ from GridMaze.analysis.core import get_sessions as gs
 from GridMaze.analysis.core import plotting as cp
 from GridMaze.analysis.strategies import habits as sh
 
-
 # %% Global Variables
 
 MAX_STIM_DURATION = 30
@@ -84,7 +83,7 @@ def plot_step_stratifed_error_rate(
 def plot_group_by_stim_errors(
     error_df,
     e="error",
-    stim_day_range=(6, gs.TOTAL_STIM_DAYS),
+    stim_day_range=(4, gs.TOTAL_STIM_DAYS),
     outlier_thres=None,
     steps_to_goal_range=None,
     stim_only=True,
@@ -98,10 +97,20 @@ def plot_group_by_stim_errors(
         "error": 30,
         "repeat_error": 10,
         "goal_pass_error": 10,
+
+    Pass e="repeat_error_rate" to normalise repeat errors by the number of
+    opportunities to repeat (decisions made at a node already erred at earlier in
+    the same trial), rather than by the raw decision-step count. This reads as
+    P(repeat the mistake | back at a known-error location), bounded in [0, 1].
     """
+    # repeat_error_rate uses the underlying repeat_error column with a bespoke,
+    # opportunity-based denominator (see below). All other error types are unchanged.
+    normalized_repeat = e == "repeat_error_rate"
+    base_e = "repeat_error" if normalized_repeat else e
+
     df = _filter_error_df(
         error_df,
-        e=e,
+        e=base_e,
         stim_day_range=stim_day_range,
         outlier_thres=outlier_thres,
         stim_only=stim_only,
@@ -110,11 +119,22 @@ def plot_group_by_stim_errors(
         df = df[df.steps_to_goal.between(*steps_to_goal_range)]
 
     # get group x stim
-    grouped_df = df.groupby(["condition", "subject_ID", "stim_trial"])
-    e_count = grouped_df[e].sum()
-    n_trials = grouped_df.trial_unique_ID.size()
-    e_rate = e_count / n_trials
-    _name = e + "_rate"
+    keys = ["condition", "subject_ID", "stim_trial"]
+    if normalized_repeat:
+        # normalise repeat errors by the count of opportunities to repeat,
+        # pooled across trials within each subject x condition x stim cell.
+        df = _add_repeat_opportunity(df)
+        grouped_df = df.groupby(keys)
+        e_count = grouped_df["repeat_error"].sum()
+        denom = grouped_df["repeat_opportunity"].sum()
+        e_rate = e_count / denom  # cells with 0 opportunities -> NaN, dropped downstream
+        _name = "repeat_error_rate"
+    else:
+        grouped_df = df.groupby(keys)
+        e_count = grouped_df[e].sum()
+        n_trials = grouped_df.trial_unique_ID.size()
+        e_rate = e_count / n_trials
+        _name = e + "_rate"
     erate_df = e_rate.reset_index(name=_name)
     if ax is None:
         fig, ax = plt.subplots(1, 1, figsize=(2, 3))
@@ -148,6 +168,24 @@ def _filter_error_df(
         outlier_trials = trial_counts[trial_counts > outlier_thres].index
         df = df[~df.trial_unique_ID.isin(outlier_trials)]
 
+    return df
+
+
+def _add_repeat_opportunity(df):
+    """
+    Add boolean `repeat_opportunity`: True for any decision made at a maze_position
+    where an `error` already occurred at a strictly earlier row of the SAME trial
+    (node level). These are the occasions on which a repeat error was possible, so
+    they form the denominator for the normalised repeat error rate.
+
+    `repeat_error` is always a subset of `repeat_opportunity`, so the resulting
+    rate is bounded in [0, 1].
+    """
+    df = df.reset_index(drop=True).copy()
+    # running count of errors at this (trial, node) up to & including the current row,
+    # minus the current row's own error => errors strictly before this decision.
+    prior_node_errors = df.groupby(["trial_unique_ID", "maze_position"])["error"].cumsum() - df["error"]
+    df["repeat_opportunity"] = prior_node_errors > 0
     return df
 
 
