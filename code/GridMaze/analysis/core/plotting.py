@@ -4,11 +4,12 @@ Plotting functions common to many analyses
 """
 
 # %% Imports
+import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from tabulate import tabulate
 
-from pingouin import mixed_anova
+from pingouin import mixed_anova, multicomp, ttest
 
 # %% Global Variables
 
@@ -96,3 +97,29 @@ def plot_group_by_stim(df, y, ax=None, stim_color="#0077FF", print_stats=False, 
         )
         print(f"Mixed ANOVA: {y}")
         print(tabulate(stats_df, headers="keys", tablefmt="psql", showindex=False))
+        if inter["p-unc"] < 0.05:
+            print_simple_effects(df, y)
+
+
+def print_simple_effects(df, y):
+    """
+    Post-hoc simple effects for a group x stim interaction: light on vs off within each group (paired t-tests) and
+    opto vs control on light-off and light-on trials (Welch t-tests), Holm-corrected across the four tests.
+    diff is light on - off or opto - control, and CI95% is the 95% CI of that difference.
+    """
+    piv = df.pivot_table(index=["condition", "subject_ID"], columns="stim_trial", values=y)
+    rows = []
+    for cond in ["control", "opto"]:
+        _piv = piv.loc[cond].dropna()
+        on, off = _piv[True], _piv[False]
+        test = ttest(on, off, paired=True).iloc[0]
+        rows.append({"comparison": f"{cond}: light on vs off", "diff": (on - off).mean(), **test})
+    for stim_trial, light in [(False, "light off"), (True, "light on")]:
+        opto, control = piv.loc["opto"][stim_trial].dropna(), piv.loc["control"][stim_trial].dropna()
+        test = ttest(opto, control, correction=True).iloc[0]
+        rows.append({"comparison": f"{light}: opto vs control", "diff": opto.mean() - control.mean(), **test})
+    res_df = pd.DataFrame(rows)
+    res_df["p-holm"] = multicomp(res_df["p-val"].to_numpy(), method="holm")[1]
+    res_df = res_df[["comparison", "diff", "CI95%", "T", "dof", "p-val", "p-holm", "cohen-d", "BF10"]]
+    print(f"Post-hoc simple effects: {y} (Holm-corrected across 4 tests)")
+    print(tabulate(res_df, headers="keys", tablefmt="psql", showindex=False, floatfmt=".3g"))

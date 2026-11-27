@@ -92,6 +92,8 @@ def plot_habit_psychometrics_inset(
             )
             print(f"Mixed ANOVA: habit-value {v}")
             print(tabulate(stats_df, headers="keys", tablefmt="psql", showindex=False))
+            if stats_df.loc[stats_df["Source"] == "Interaction", "p-unc"].iloc[0] < 0.05:
+                cp.print_simple_effects(df[df.habit_value == v], "p_correct")
 
     grouped_df = df.groupby(["condition", "stim_trial", "habit_value"], observed=True).p_correct
     mean = grouped_df.mean()
@@ -183,6 +185,8 @@ def plot_habit_psychometrics_summary(
             )
             p_int = stats_df.loc[stats_df["Source"] == "Interaction"].iloc[0]
             print(f"{x.capitalize()} value {v:.2f}: group x stim p={p_int['p-unc']:.3f}")
+            if p_int["p-unc"] < 0.05:
+                cp.print_simple_effects(_df[_df[f"{x}_value"] == v], "p_correct")
 
 
 def get_psychometrics_df(
