@@ -217,13 +217,16 @@ def get_session_navigation_strategies_df(
     all_shortest_path_lengths = dict(nx.all_pairs_shortest_path_length(simple_maze))
     opp_actions = {"N": "S", "S": "N", "E": "W", "W": "E"}
     if "habit" in strategies:
+        # habit values come from the subject's other stim-era sessions on this maze (pre-stim learning sessions have
+        # total_stim_days = NaN and are left out)
         if n_history > 0:
             habit_values_df = sh.get_habit_values_df(
                 session,
                 n_history=n_history,
+                stim_day_range=(1, gs.TOTAL_STIM_DAYS),
             )
         else:
-            habit_values_df = sh.get_habit_values_no_history(session)
+            habit_values_df = sh.get_habit_values_no_history(session, stim_day_range=(1, gs.TOTAL_STIM_DAYS))
 
     # define general value mapping function
     def _get_values(row, strategy):

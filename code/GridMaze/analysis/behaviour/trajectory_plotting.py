@@ -14,7 +14,7 @@ from matplotlib.colors import Normalize
 
 from GridMaze.maze import representations as mr
 from GridMaze.maze import plotting as mp
-from GridMaze.analysis.processing.get_navigation_strategies_dfs import get_neighbor_cdir
+from GridMaze.analysis.strategies import habits as sh
 from GridMaze.analysis.errors import errors as be
 
 from matplotlib.patches import Wedge, FancyArrowPatch
@@ -356,7 +356,9 @@ def get_optimal_action(current_location, goal, simple_maze, location_label2coord
     optimal_neighbors = [
         neighbor for neighbor, distance in neighbor2geodesic_distance.items() if distance == min_distance
     ]
-    optimal_actions = [get_neighbor_cdir(current_coord, optimal_neighbor) for optimal_neighbor in optimal_neighbors]
+    optimal_actions = [
+        sh.get_action_from_positions(current_coord, optimal_neighbor) for optimal_neighbor in optimal_neighbors
+    ]
     return optimal_actions
 
 

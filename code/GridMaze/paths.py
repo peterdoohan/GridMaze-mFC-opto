@@ -29,4 +29,4 @@ ANALYSIS_DATA_PATH = Path("../data/analysis_data")
 
 ANALYSIS_INFO_PATH = Path("../data/analysis_data/analysis_info")
 
-RESULTS_PATH = Path("../results")
+RESULTS_PATH = Path("../results_reviewers")  # reviewer-response results; ../results keeps the preprint version
