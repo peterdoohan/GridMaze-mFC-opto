@@ -30,7 +30,6 @@ for subject in SUBJECT_IDS:
 def populate_analysis_data(
     data_structures=[
         "navigation_df",
-        "navigation_strategies_df",
         "trajectory_decisions_df",
     ],
     subject_IDs="all",

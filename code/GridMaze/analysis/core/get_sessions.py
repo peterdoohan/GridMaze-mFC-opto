@@ -36,7 +36,6 @@ PROCESSED_DATA_STRUCTURE2FILENAME = {
 
 ANALYSIS_DATA_STRUCTURE2FILENAME = {
     "navigation_df": "frames.navigation.parquet",
-    "navigation_strategies_df": "navigation_strategies_dataframe.parquet",
     "trajectory_decisions_df": "trajectory_decisions_dataframe.parquet",
 }
 

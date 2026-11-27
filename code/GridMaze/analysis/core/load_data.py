@@ -62,26 +62,10 @@ def _analysis_data(filepath):
     analysis_data_structure = filepath.name
     if analysis_data_structure == "frames.navigation.parquet":
         return _load_multiindex_parquet(filepath)
-    elif analysis_data_structure == "navigation_strategies_dataframe.parquet":
-        df = _load_multiindex_parquet(filepath)
-        # fix columns with multiple data types
-        df[("stim_on", "")] = df[("stim_on", "")].apply(_rebool)
-        for d in ["N", "S", "E", "W"]:
-            df[("available", d)] = df[("available", d)].map(_rebool)
-        return df
     elif analysis_data_structure == "trajectory_decisions_dataframe.parquet":
         return _load_multiindex_parquet(filepath)
     else:
         raise ValueError(f"Analysis data structure {analysis_data_structure} not recognised")
-
-
-def _rebool(x):
-    if x == 0:
-        return False
-    elif x == 1:
-        return True
-    else:
-        return x
 
 
 def _unflatten_df_columns(df):
